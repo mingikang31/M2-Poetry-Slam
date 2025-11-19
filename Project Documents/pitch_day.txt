@@ -1,0 +1,23 @@
+Elevator Pitch: 
+
+The Poetic Weave is a computational creative system that co-creates poems with users through an interactive collaboration. Users begin by entering a starting line or phrase, and the system generates three distinct continuation options. This back-and-forth continues until the user decides to complete the poem, creating a unique combination of human creativity and computational system. 
+
+System Design: Using a dataset of 13,000 poems from the Poetry Foundation (from Kaggle), the system uses three NLP techniques: 
+
+1. N-gram ensures local coherence by predicting the word sequences and maintaining the flow between phrases. 
+2. Bag of Word tracks thematic consistency by identifying and preserving the most significant words throughout the poem. 
+3. POS tags (by NLTK) maintains structural coherence by analyzing and matching the grammatical patterns of user's input. 
+
+Each generated option uses a different combination of these techniques. One prioritizes natural flow with N-grams, another balances coherence with creativity, and lastly the thematic variety. This gives users meaningful choices while ensuring all continuations remain coherent with the existing poem. 
+
+By mixing these techniques, The Poetic Weave transforms poem generation into an interactive creative parnership between people and computers. 
+
+
+[Example Poem]
+As the sun grew brighter and brigher
+came forth whatever creeps the ground insect or worme those wav 'd thir limber fans
+complexity of everything from the coffin thirty-six '' to sir bedivere and attainments toward whatever
+of the wind jarring the sunlight into spokes of rose-colour and green a motor-car cuts
+reads here men from the planet krypton said or left unsaid we have been sitting
+
+- There is still work to be done to make it more coherent. 
