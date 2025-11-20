@@ -14,7 +14,6 @@ class PoetrySession:
         self.current_poem = ""
         self.session_history = []
 
-
     def start_session(self):
         print("====Starting a new poetry session.====")
 
@@ -23,14 +22,18 @@ class PoetrySession:
 
         user_input = user_start 
 
+        if user_input == "":
+            user_input = self.current_poem
+
 
         while True: 
             print("\nCurrent Poem:\n", self.current_poem)
 
+            # print("user_input: ", user_input)
             # Generate Options 
-            options = self.poet.generate_continuation_options(
+            options = self.poet.generate_continuations_with_coherence(
                 user_input=user_input,
-                num_options=1
+                num_options=3
             )
 
             # Present Options 
@@ -49,8 +52,10 @@ class PoetrySession:
                 selected_option = options[int(choice)-1]
                 self.current_poem += "\n" + selected_option
 
-
             user_input = input("Enter additional context or press Enter to continue: ")
+
+            if not user_input.strip():
+                user_input = selected_option  # Use the selected option as context
 
             self.session_history.append(self.current_poem)
 
@@ -59,11 +64,15 @@ class PoetrySession:
 
     def reset_session(self):
         self.current_poem = ""
+        self.session_history = [] 
         print("Poetry session has been reset.")
+
+    
 
         
 if __name__ == "__main__":
     session = PoetrySession()
     session.start_session()
 
-            
+
+# The sun was setting in the west while it rained lightly

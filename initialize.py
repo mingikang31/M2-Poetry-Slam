@@ -36,4 +36,6 @@ def main():
     save_to_pickle(template_generator, "Pickle/template_generator.pkl")
     print("TemplateGenerator pickle file created.")
 
-    
+
+if __name__ == "__main__":
+    main()

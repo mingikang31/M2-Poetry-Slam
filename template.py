@@ -1,3 +1,4 @@
+import string
 import nltk 
 from nltk import pos_tag, word_tokenize
 import random 
@@ -50,7 +51,43 @@ class TemplateGenerator:
 
         self.word_pos_tags = self.initialize_pos_tags()
         self.sentence_pos_tags = self.initialize_sentence_pos_tags()
+        
+    def fill_template(self, template, context_words):
+        """Fill the given template with words from context_words based on POS tags"""
 
+        context_words = word_tokenize(context_words)
+
+        filled_sentence = []
+        context_pos_tags = pos_tag(context_words)
+        context_word_dict = {}
+
+        for word, tag in context_pos_tags:
+            if tag not in context_word_dict:
+                context_word_dict[tag] = [word]
+            else:
+                context_word_dict[tag].append(word)
+
+        for tag in template:
+            if tag in string.punctuation:
+                filled_sentence.append(tag)
+                continue
+            if tag in context_word_dict and context_word_dict[tag]:
+                chosen_word = random.choice(context_word_dict[tag])
+                filled_sentence.append(chosen_word)
+            else:
+                # If no matching word in context, use a random word from the inspiring set
+                if tag in self.word_pos_tags:
+                    chosen_word = random.choice(self.word_pos_tags[tag])
+                    filled_sentence.append(chosen_word)
+                else:
+                    random_tag = random.choice(list(self.word_pos_tags.keys()))
+                    chosen_word = random.choice(self.word_pos_tags[random_tag])
+                    filled_sentence.append(chosen_word)
+                    
+
+        return ' '.join(filled_sentence)
+
+        
     def initialize_pos_tags(self):
         """Intialize Pos tags and their corresponding words from inspiring set"""
 
@@ -121,28 +158,28 @@ class TemplateGenerator:
         return 0.6 * sequence_sim + 0.4 * jaccard_sim
 
 
-### Test code to create and save TemplateGenerator ###
-# if __name__ == "__main__":
-#     from text_preprocessor import TextPreprocessor
-#     from utils import load_from_pickle, save_to_pickle
-#     textpreprocessor = load_from_pickle("Pickle/preprocessor.pkl")
+## Test code to create and save TemplateGenerator ###
+if __name__ == "__main__":
+    from text_preprocessor import TextPreprocessor
+    from utils import load_from_pickle, save_to_pickle
+    textpreprocessor = load_from_pickle("Pickle/preprocessor.pkl")
 
 
-#     sentences = [] 
-#     for i in range(len(textpreprocessor.poems)):
-#         sentences.extend(textpreprocessor.poems[i]["sentences"])
+    sentences = [] 
+    for i in range(len(textpreprocessor.poems)):
+        sentences.extend(textpreprocessor.poems[i]["sentences"])
 
-#     print(f"Total sentences: {len(sentences)}")
+    print(f"Total sentences: {len(sentences)}")
     
 
-#     template_generator = TemplateGenerator(
-#         sentences=sentences,
-#         all_words=set(textpreprocessor.all_words)
-#     )
-#     print("created template generator")
+    template_generator = TemplateGenerator(
+        sentences=sentences,
+        all_words=set(textpreprocessor.all_words)
+    )
+    print("created template generator")
 
-#     save_to_pickle(template_generator, "Pickle/template_generator.pkl")
-#     print("TemplateGenerator pickle file created.")
+    save_to_pickle(template_generator, "Pickle/template_generator.pkl")
+    print("TemplateGenerator pickle file created.")
 
 
 ### Test code to show outputs ###
@@ -190,3 +227,6 @@ if __name__ == "__main__":
     words_for_tag = template_generator.get_words_for_tag(tag, n=10)
     print()
     print(f"Random words for tag {tag}: {words_for_tag}")
+
+    filled_sentence = template_generator.fill_template(closest_template, test_sentence)
+    print(filled_sentence)

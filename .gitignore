@@ -1,9 +1,14 @@
 __pycache__/
 
-tempCodeRunner.py
+tempCodeRunnerFile.py
 
 
-Pickle/* 
+Pickle/
 
-.venv/*
+.venv/
 .venv
+
+Pickle/bag_of_words.pkl
+Pickle/ngram_model.pkl
+Pickle/preprocessor.pkl
+Pickle/template_generator.pkl
