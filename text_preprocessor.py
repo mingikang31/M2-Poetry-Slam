@@ -11,17 +11,14 @@ import nltk
 from nltk.tokenize import word_tokenize, sent_tokenize
 from nltk.corpus import stopwords
 
-
 class TextPreprocessor: 
     def __init__(self, data_path):
         self.data_path = data_path 
         self.poems = [] 
         self.all_words = []
 
-
         # Useful NLTK downloads
         self.stopwords = set(stopwords.words('english'))
-
         self.load_data() # Initialize poems on creation
 
         for poem in self.poems:
@@ -34,7 +31,6 @@ class TextPreprocessor:
 
     def load_data(self):
         df = pd.read_csv(self.data_path)
-        
 
         for idx, row in df.iterrows():
             poem_content = row["Poem"]
@@ -60,12 +56,10 @@ class TextPreprocessor:
 
         cleaned_lines = [] 
 
-
         for line in lines:
             line = line.strip() 
             cleaned_lines.append(line)
 
-        
         sentences = " ".join(poem.split())
         sentences = sent_tokenize(sentences)
         return cleaned_lines, sentences
@@ -98,7 +92,6 @@ class TextPreprocessor:
         text = re.sub(r' +', ' ', text)
         text = re.sub(r'\n\s*\n', '\n\n', text)
         text = re.sub(r'\n(?!\n)', '\n', text)
-    
         return text
 
 """

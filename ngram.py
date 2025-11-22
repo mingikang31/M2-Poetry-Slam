@@ -2,15 +2,13 @@
 ngram.py 
 Mingi Kang
 
-A n-gram implementation for poem generation. NGram is a class that builds n-grams from a given text and can generate new text based on the learned n-grams. Values of n can be specified during intialization. 
+A n-gram implementation for poem generation. NGram is a class that builds n-grams from a given text and can generate new text based on the learned n-grams. Included NGram include N = 1 to 5 grams by default. Functions include text generation without constraints and with POS tag template guidance.
 """
-
 import random 
 import nltk 
 from nltk.tokenize import word_tokenize, sent_tokenize
+from nltk import pos_tag
 import string 
-
-
 
 class NGram: 
     def __init__(self, lines: list[str]):
@@ -22,8 +20,8 @@ class NGram:
         self.ngrams_n4 = self.create_ngrams(4, lines)
         self.ngrams_n5 = self.create_ngrams(5, lines)
         
-
     def create_ngrams(self, n, lines: list[str]):
+        """Create n-grams from list of text lines"""
         ngrams = {}
 
         for line in lines: 
@@ -41,25 +39,46 @@ class NGram:
         print(f"Created {len(ngrams)} {n}-grams.")
         return ngrams 
 
-
     def generate(self, max_length=50, start_words=None):
+        """Generate text based on n-grams starting from start_words"""
         # Initialize starting key and n-gram model
         current_key, n, ngram = self.initialize_generation(start_words)
         results = []
         
+        full_context = list(current_key)
+
         # Generate words until max length reached
         while len(results) < max_length:
-            next_word = self.get_next_word(results, current_key, ngram, n)
+            # Get next word using full context
+            next_word = self.get_next_word(full_context, current_key, ngram)
+
+            # Check for back to back repetition
+            if results and next_word == results[-1]:
+                for i in range(5):
+                    candidate = self.get_next_word(full_context, current_key, ngram)
+                    if candidate != results[-1]:
+                        next_word = candidate
+                        break
+
             results.append(next_word)
-            current_key = tuple(results[-n:])
+            full_context.append(next_word)
+
+            # Ensure key does not exceed max n-gram size
+            key_len = min(len(full_context), 5)
+            current_key = tuple(full_context[-key_len:])
+            
+            if len(results) > 7 and next_word in ['.', '!', '?']:
+                break
         
         return start_words, ' '.join(results)
 
     def generate_with_pos_tags(self, pos_tags, start_words, template_generator):
+        """Generate text matching the given POS tags starting from start_words"""
         # Initialize starting key and n-gram model
         current_key, n, ngram = self.initialize_generation(start_words)
         results = []
         results_punct = [] 
+        full_context = list(current_key)
         
         # Generate words matching the given POS tags
         for pos_tag in pos_tags[len(results):]:
@@ -67,15 +86,16 @@ class NGram:
                 results_punct.append(pos_tag)
                 continue
             
-            next_word = self.get_next_word_pos_tag(pos_tag, results, current_key, ngram, n, template_generator)
+            next_word = self.get_next_word_pos_tag(pos_tag, full_context, current_key, ngram, template_generator)
             results_punct.append(next_word)
             results.append(next_word)
+            full_context.append(next_word)
             
-            current_key = tuple(results[-n:])
+            key_len = min(len(full_context), 5)
+            current_key = tuple(full_context[-key_len:])
         
         return start_words, ' '.join(results_punct)
 
-    ### Helper functions for generating ###
     def get_random_start(self):
         """Get a random starting key from 3-grams"""
         current_key = random.choice(list(self.ngrams_n3.keys()))
@@ -83,11 +103,9 @@ class NGram:
 
     def find_matching_key(self, start_words):
         """Find the highest order n-gram key matching the end of start_words"""
-
         for i in range(5, 0, -1):
             key = tuple(start_words[-i:]) if i != 1 else (start_words[-1],)
             ngram = getattr(self, f'ngrams_n{i}')
-            # print("Checking key:", key, "in", f'ngrams_n{i}')
             if key in ngram:
                 return key, i, ngram
 
@@ -95,41 +113,39 @@ class NGram:
 
     def initialize_generation(self, start_words):
         """Initialize generation by finding matching key or selecting random start"""
+        if not start_words:
+             return self.get_random_start()
 
+        # Clean and tokenize start words
         start_words = word_tokenize(start_words.lower())
-
         start_words = [word for word in start_words if word not in string.punctuation]
         
         if start_words:
             current_key, n, ngram = self.find_matching_key(start_words)
-
             if not current_key: 
-                print("The provided start words are not in the trained model.")
                 current_key, n, ngram = self.get_random_start()
         else:
             current_key, n, ngram = self.get_random_start()
         return current_key, n, ngram
 
-    def get_next_word(self, results, current_key, ngram, n):
+    def get_next_word(self, results, current_key, ngram):
         """Get the next word based on current key and n-gram, with backoff to lower n-grams"""
-
-        # print(current_key)
         if isinstance(current_key, list):
             current_key = tuple(current_key)
         
         if current_key in ngram:
             return random.choice(ngram[current_key])
 
-        for i in range(n-1, 0, -1):
+        for i in range(5, 0, -1):
             key = tuple(results[-i:]) if i != 1 else (results[-1],)
 
             lower_ngram = getattr(self, f'ngrams_n{i}')
             if key in lower_ngram:
                 return random.choice(lower_ngram[key])
 
-        return random.choice(list(self.ngrams_n1.values()))
+        return random.choice(list(self.ngrams_n1.values()))[0] 
  
-    def get_next_word_pos_tag(self, pos_tag, results, current_key, ngram, n, template_generator):
+    def get_next_word_pos_tag(self, pos_tag, results, current_key, ngram, template_generator):
         """Get the next word based on current key and n-gram, matching the desired POS tag"""
         if isinstance(current_key, list):
             current_key = tuple(current_key)
@@ -141,7 +157,7 @@ class NGram:
                 return random.choice(candidates)
         
         # Backoff to lower order n-grams
-        for i in range(n-1, 0, -1):
+        for i in range(5, 0, -1):
             # Check if results has enough elements
             if len(results) < i:
                 continue
@@ -160,30 +176,7 @@ class NGram:
             if candidates:
                 return random.choice(candidates)
 
-        if self.ngrams_n1: 
-            return random.choice(list(self.ngrams_n1.values()))[0]
+        # Last fallback to random word from unigram
+        return random.choice(list(self.ngrams_n1.values()))[0]
         
-        return "the"
 
-
-if __name__ == "__main__":
-    from utils import load_from_pickle, save_to_pickle
-    from text_preprocessor import TextPreprocessor
-    textpreprocessor = load_from_pickle("Pickle/preprocessor.pkl")
-
-    ngram_model = NGram([sentence for poem in textpreprocessor.poems for sentence in poem["lines"]])
-    save_to_pickle(ngram_model, "Pickle/ngram_model.pkl")
-    print("NGram model pickle file created.")
-
-    print(("dog",) in ngram_model.ngrams_n1)
-    
-    generated_text = ngram_model.generate(max_length=20, start_words="the dog is bathing in the sun today")
-    print("Generated Text: ", generated_text)
-
-
-    ngram_model = load_from_pickle("Pickle/ngram_model.pkl")
-    generated_text = ngram_model.generate(max_length=20, start_words="love is in the air")
-    print(generated_text)
-
-    generated_text_pos = ngram_model.generate_with_pos_tags(['DT', 'NN', 'VBZ', 'IN', 'DT', 'NN'], start_words="the dog")
-    print("Generated Text with POS tags: ", generated_text_pos)

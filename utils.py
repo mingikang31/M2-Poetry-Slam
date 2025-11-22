@@ -2,11 +2,9 @@
 utils.py 
 Mingi Kang
 
-Utility functions for Poem Generation Project. This includes functions for saving and loading objects using pickle, ....., add more later
+Utility functions for Poem Generation Project. This includes functions for saving and loading objects using pickle.
 """
-
 import pickle 
-
 
 def save_to_pickle(obj, filename):
     """Saves an object to a pickle file."""
